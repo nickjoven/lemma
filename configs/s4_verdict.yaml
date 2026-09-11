@@ -4,7 +4,7 @@
 # ood_operator: an operator class excluded from train/val and evaluated alone.
 s2_run: s2-mlm-20260909-141736
 tokenizer_path: runs/tokenizer/lean-unigram-32k.json
-mutant_corpus_cids: []   # filled from corpora/MANIFEST.yml when the mutant corpus lands
+mutant_corpus_cids: ["06622cffb6eb737eb84d9b71d450678916fff818699b767ad7adedc9b3dd7f57"]
 max_seq: 256
 seed: 1337
 batch_size: 64
