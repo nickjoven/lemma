@@ -106,8 +106,100 @@ corpora:
   - file: mutants/mutants-0001.jsonl
     cid: 6e79a2b83a189174577fd96df04cb0660eea1dd82ee36708320da014dfd8fc0f
     records: 9007
+  attempts:
+  - file: attempts/attempts-mutants-A-r1.jsonl
+    cid: 7105030bae3c4e713919828b40b3b5155c7a7aa8f1909f7ecb45fe44baf3c11e
+    records: 6152
+  dag_depth:
+  - file: dag/dag_depth-full-20260908b.jsonl
+    cid: 7db2cf06a526c88f64c11518e89272225fe08564a2c57a706c723bc84693f38f
+    records: 296187
+  goals:
+  - file: goals/theorems-A-t1-goals-0000.jsonl
+    cid: d51afba55eb8538f8ae6db73f2e713f4ca821e0a518780ed7ed60299ecf0643e
+    records: 5923
+  - file: goals/mutants-A-t1-goals-0000.jsonl
+    cid: 59925cd740937bcace2821d6c75f4a1fcc4785e854712d9b4fb14621c2113806
+    records: 10000
+  - file: goals/mutants-A-t1-goals-0001.jsonl
+    cid: 11ba396bbc049ea5bb1fc07687218ea33866bf56b2471ee4d2726dc16f29895d
+    records: 2529
+  - file: goals/pilot-S-goals-0000.jsonl
+    cid: 9a2e6016583319ecc8bd93f9c9c541b422f5cd09b6c3c6521b02ab42c5bebf41
+    records: 589
+  - file: goals/pilot-S-neg-goals-0000.jsonl
+    cid: d731e090b03a4155bf02c756ff0e18152f3444de8c8bed6a412f756b7bc06add
+    records: 1565
+  - file: goals/test200-S-goals-0000.jsonl
+    cid: 0027e142dd2b5060a6b3324842ad9c2d9462492fb2939c60765be189a9d74d6a
+    records: 555
+  transitions:
+  - file: transitions/theorems-A-t1-transitions-0000.jsonl
+    cid: 5ecb295db054c4bac537c7cb84387b913cdc7947e057389481d609c94b8fa087
+    records: 10000
+  - file: transitions/theorems-A-t1-transitions-0001.jsonl
+    cid: b379dcb8d72d657915d0fff1cdfd2fda42e60df41743538581d64f4d15567f1b
+    records: 10000
+  - file: transitions/theorems-A-t1-transitions-0002.jsonl
+    cid: 3796eb65d35451ef9757e9cdeb64ea3159ac04308fcd8bdac7e42859412d9ccd
+    records: 6130
+  - file: transitions/mutants-A-t1-transitions-0000.jsonl
+    cid: 01e22ee4e63c2c2d6b294ed5df26fedac19f33b36ccb32f179d5c79f4695d146
+    records: 10000
+  - file: transitions/mutants-A-t1-transitions-0001.jsonl
+    cid: ac12f8bc326264d1fac6db0be2973d66eddeba7b9587166e34b0264e37375ba3
+    records: 10000
+  - file: transitions/mutants-A-t1-transitions-0002.jsonl
+    cid: 152e20e7ba4c0a0199f820807b8c371cc6172dc57c3ba3b815b285ee71cdc053
+    records: 10000
+  - file: transitions/mutants-A-t1-transitions-0003.jsonl
+    cid: c91e901cc87d5777aa74feb86c267b41dbf2209a486be52a7da0f0bd62d71d85
+    records: 10000
+  - file: transitions/mutants-A-t1-transitions-0004.jsonl
+    cid: 92593627d6b14f60dcd1bc26337f6de289236c8a517407154cab367564cb5009
+    records: 2910
+  - file: transitions/pilot-S-transitions-0000.jsonl
+    cid: c50ba18c33f53d378a17db527417641634373551ca4fbc86757b2f63d59e85bc
+    records: 5234
+  - file: transitions/pilot-S-neg-transitions-0000.jsonl
+    cid: e94916cbe950e4e87098294cc5e3ca7d7b0cb4038e51f2bd8dd29b8663610fbb
+    records: 10000
+  - file: transitions/pilot-S-neg-transitions-0001.jsonl
+    cid: 9788c6199d446fe4cab41621ff745debb9cdba033705335e7f128c71bfd94287
+    records: 10000
+  - file: transitions/pilot-S-neg-transitions-0002.jsonl
+    cid: 50d4edae5c824500306e461c4b47fc6689338019538ac6deda58377b417b98d0
+    records: 8148
+  - file: transitions/test200-S-transitions-0000.jsonl
+    cid: dc04c7ee365a306b426191bedfd2c94f061cc0a8d20d155b4f39d89a78080a45
+    records: 5005
 sources:
   mutants:
     run_id: mutants-20260911
     manifest_cid: 06622cffb6eb737eb84d9b71d450678916fff818699b767ad7adedc9b3dd7f57
     sample_mod: 46
+  attempts:
+    run_id: mutants-A-r1
+    regate_of: mutants-A
+    prover: ladder-A
+    manifest_cid: 6f94741297b56ff12cecaadb24a3ab5bbdb8bcdbb9f2322332ee62d414b96eb8
+    prover_config_cid: 6ca1753b64aff00aa4fd859433d3209008650a8e68cb791cbec032cbc8bebc55
+    mutant_corpus_manifest_cid: 06622cffb6eb737eb84d9b71d450678916fff818699b767ad7adedc9b3dd7f57
+  dag_depth:
+    corpus: full-20260908b
+    manifest_cid: cbd1c771126ead8c55d6f236ce662dda454cf0d5510f42e4986cc5bc6905a827
+  transitions:
+    run_id: test200-S
+    prover: ladder-S
+    manifest_cid: 91c9461231c87ec3ba95eb01e51997459625f5bfd0234171d5a8985a26a0269f
+    prover_config_cid: 873f85cacef01b52c695ea2a55f86572633fd2b994d6187d5e18b196e3e99114
+    pins:
+      lean: v4.28.0
+      mathlib: 8f9d9cff6bd728b17a24e163c9402775d9e6a365
+      jin: f9d5c8d39bece41ceedf6346ef50ad1fb393260e
+      lean4checker: 66e11cea12f5ba215d76b15b7f8495141bf52c6c
+    regate_of: null
+    n_transitions: 5005
+    n_goals: 555
+    censored: 42
+    accepted_path_fraction: 0.0921

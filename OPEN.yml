@@ -69,6 +69,13 @@
     beyond binder names; then re-emit and submit. Gate submission itself needs
     a prover-in-the-loop (the gates verify a given proof; they do not find one)
     — a separate stage to design.
+    2026-09-11 (quod Q-25) — the pool itself is wrong, not just its order;
+    every proposal pairs two THEOREMS, and two proven statements are always
+    equivalent as propositions, so attempting `A ↔ B` at the gates is vacuous.
+    The rerank is deferred until the proposal generator draws from
+    propositions whose truth is not already established (Iff sides
+    `iff_lhs`/`iff_rhs` in the corpus, Prop-valued definitions) under shared
+    binders; that is a doctrine change awaiting the user's call.
 - id: L-6
   severity: medium
   status: open
@@ -93,6 +100,19 @@
     (e.g. hypothesis WEAKENING/STRENGTHENING, quantifier swaps) so the baseline
     cannot shortcut. Until then, cite S4 only as "operator-conditional elaborates
     on this mutant distribution", never as a verdict predictor.
+    2026-09-12 — S4 v2 on the Phase-3b label (fix a delivered): run
+    s4v2-verdict-20260911-223439 on quod attempts mutants-A-r1 (6,152
+    lock-verified rows, prover ladder-A, classes collapsed to proven vs
+    not_proven because `rejected` has 0 support), eval metrics
+    a9c99344... (calibration_failed): macro-F1 0.707 (gate 0.80 FAIL) but
+    bag-of-tokens 0.526 → margin +18.1 pts (gate >= 10 PASS; the condition
+    that gates the world model is cleared), permutation 0.49, OOD
+    swap_lit_01 0.478. The failing number is macro-F1 over a `proven`
+    class with 7 test rows (2.3% of the ladder's attempts succeed) — an
+    under-powered gate, not evidence about the model. Fix (b) stands with a
+    sharper form — more PROVEN rows (a stronger prover tier B, or every
+    parent rather than sample_mod 46) — before the absolute gate means
+    anything; val best 0.829 at step 2750.
 - id: L-4
   severity: low
   status: open
@@ -100,3 +120,79 @@
   detail: The Unigram trainer converged to 14,869 pieces on the compact readable_pp
     corpus; the model sizes itself to the true vocab, so this is correct behaviour.
     The filename runs/tokenizer/lean-unigram-32k.json is a nominal misnomer only.
+- id: L-7
+  severity: high
+  status: open
+  title: tier-A transitions are terminal (closed/error), so the W0 next-state gate has no test set
+  detail: >
+    quod theorems-A-t1 (manifest 6fe9d067..., 5,410 sample_mod-46 theorems,
+    ladder rfl/decide/simp/omega/exact?/aesop) emitted 26,130 transitions over
+    5,923 goal states, but only 511 are state-to-state single steps (one goal
+    in, a different goal out): 486 from simp, 23 from aesop; every other rung
+    either closes the goal or errors. Module-held-out single steps: 12. The
+    sealed W0 baselines (w0-baselines run, metrics fadd1511...) are therefore
+    saturated (identity 0.917, offset 1.000, lexical 1.000 on 12 candidates;
+    permutation 0.277) and cannot bound a learned predictor. Energy targets
+    ARE well populated (5,408 states, closure rate over six rungs, energy mean
+    1.16, 94 censored rows; table CID 19ba3da0...). Translation test: simp
+    displacements have mean norm 2.48 with spread 1.97 — not a translation.
+  fix: >
+    The corpus needs a prover that STEPS. Options, in order of cost: (a) a
+    stepping ladder (intro/constructor/ext/push_neg/norm_num/simp_all/
+    ring_nf...) as a NEW recorded prover config with its own pilot and frozen
+    P (ATTEMPTS.md decision 2 — a runner config change is a new prover, not
+    a tweak; needs Nick's call); (b) tier B search (source=search) whose
+    trajectories are multi-step by construction; (c) both, since the
+    adversarial loop (item 8) needs a searcher anyway.
+    2026-09-12 update — quod mutants-A-t1 (manifest 847bcbce...) changed the
+    count: on MUTANTS, simp and aesop leave goals open instead of closing, so
+    the wired corpus has 69,040 transitions, 7,331 single steps (simp 3,927,
+    aesop 3,401), 284 module-held-out. Baselines re-sealed (metrics
+    25c962b5...): identity 0.321, offset 0.792, lexical 0.579, permuted 0.021;
+    energy table over 11,545 states, 880 censored. W0 v1 trained (w0-world-20260912-012400,
+    val MRR best 0.843 @ 3250; eval 4e493983..., calibration_failed):
+    next-state MRR 0.883 vs bar 0.895 (offset 0.795 + 0.10) — FAIL by 1.2
+    pts; beats lexical by +30.4; permutation 0.025; per tactic aesop 0.846 vs
+    offset 0.717 (+12.9, passes), simp 0.925 vs 0.871 (+5.5, does not);
+    outcome-head macro-F1 0.596 over closed/error/open/budget (support
+    245/2047/311/36); cost head MAE 0.76 in log-heartbeats on uncensored rows
+    and predicts >= cap for only 11% of censored rows (mis-calibrated).
+    Reading: the per-tactic mean offset is a strong predictor for simp
+    (rewriting moves goals along a consistent direction); the learned model
+    adds most on aesop. Caveat on the corpus itself: 93% of the single steps
+    are on MUTANT goals (mostly false statements), so W0 v1 has learned the
+    dynamics of failing searches. "JEPA" stays unused. Next: the stepping
+    prover question above is unchanged (true-statement trajectories are
+    still 511 rows); a calibrated cost head (weight the survival term, or a
+    discrete cap-hit head) is a cheap second run.
+    2026-09-12 RESOLVED for the retrieval gate — the stepping prover
+    (quod ladder-S, runs pilot-S 285ea472..., pilot-S-neg 501ae3fe...,
+    test200-S 91c94612...) added multi-step trajectories: corpus 107,427
+    transitions, 11,297 single steps (507 module-held-out, 1,089 on true
+    statements). Baselines re-sealed (d0f7a039...): identity 0.304, offset
+    0.577, lexical 0.456. W0 v2 (w0-world-20260912-124023, config unchanged except
+    the corpus inputs; eval d991f7e1..., calibration PASS): next-state MRR
+    0.733 vs bar 0.689 (offset 0.589 + 0.10), beats lexical by +27.8,
+    permutation 0.015; per tactic push_neg 0.975, simp 0.834, aesop 0.747,
+    simp_all 0.553, norm_num 0.527 (all above offset by >= 0.11), ring_nf
+    flagged translation on n=6 (unreliable). Outcome head macro-F1 0.597.
+    The world-model gate is passed; the cost head is NOT (see L-8). The
+    README's "encoders over a verified corpus" wording is a public-readiness
+    edit, deferred until that PR lands.
+- id: L-8
+  severity: medium
+  status: open
+  title: W0 cost head is not calibrated on censored (budget) rows
+  detail: >
+    W0 v1 and v2 (evals 4e493983..., d991f7e1...) predict a log-heartbeat
+    cost >= the cap for only 11% and 1.6% of the rows that actually hit the
+    cap (63 and 36 test rows), with MAE 0.75 in log-heartbeats on uncensored
+    rows. The Tobit survival term at weight 0.2 next to InfoNCE and outcome
+    CE is too weak, and censored rows are 1.4% of training rows.
+  fix: >
+    Cheap next run: (a) a discrete cap-hit head (binary, class-balanced) next
+    to the regression, evaluated by recall on censored rows; (b) weight the
+    survival term by the inverse censored fraction; (c) report cost per
+    transition against the measured Lean cost (wall_ms is recorded on every
+    row) as the plan requires. Gate for the cost head: censored recall
+    >= 0.5 at precision >= 0.5, and log-cost MAE <= 0.6 on uncensored rows.
