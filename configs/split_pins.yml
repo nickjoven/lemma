@@ -24,6 +24,13 @@
 # train_s5.py (396ead3) take their split from splits.assign, which at those
 # commits is this v1 rule. That the uncommitted trainer did the same is
 # inferred, not recorded.
+# The commit ids here and in runs/ledger.jsonl are the ids the runs sealed.
+# History was rewritten on 2026-12-17 and git now holds the same commits, with
+# the same trees, under new ids: docs/history-rewrite-2026-12.map translates.
+# Since then the re-check below runs against the translated commit, and the
+# translation itself is taken from the map: this repository no longer holds
+# the old commits, so it cannot show that a sealed id is the commit the map
+# says it is (docs/history-rewrite-2026-12.md says how an older clone can).
 # tests/test_split_binding.py re-checks all of it against git history,
 # including that every other pin's stage trainer exists at its code_git (it
 # fails, not skips, in a full clone that lacks a commit; a shallow clone skips
