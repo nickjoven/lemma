@@ -212,6 +212,50 @@ TRAINER_ABSENT_AT_CODE_GIT = {
 }
 
 
+# History was rewritten on 2026-12-17 (docs/history-rewrite-2026-12.md). The
+# sealed records, the pins and the notes above keep the commit ids they were
+# written with; git holds the same commits under new ids. The map translates,
+# one line per commit: old id, new id, tree id. The rewrite changed no file
+# content, so the tree id belongs to both, and
+# test_history_rewrite_map_matches_history holds the map to that.
+REWRITE_MAP = REAL_REPO / "docs" / "history-rewrite-2026-12.map"
+
+
+def _rewrite_rows() -> list[list[str]]:
+    return [line.split() for line in REWRITE_MAP.read_text().splitlines() if line.strip()]
+
+
+def in_history(commit: str) -> str:
+    """The id git has for a recorded commit: an id from before the rewrite,
+    full or abbreviated, is translated; any other id is returned as it is."""
+    hits = [new for old, new, _tree in _rewrite_rows() if old.startswith(commit)]
+    assert len(hits) <= 1, f"{commit} is ambiguous in {REWRITE_MAP.name}"
+    return hits[0] if hits else commit
+
+
+def test_history_rewrite_map_matches_history():
+    """Each new id in the map is a commit in this repo with the tree the map
+    records, and the map is one-to-one. A shallow clone checks the commits it
+    has."""
+    rows = _rewrite_rows()
+    assert rows and all(len(r) == 3 and all(len(x) == 40 for x in r) for r in rows)
+    assert len({r[0] for r in rows}) == len({r[1] for r in rows}) == len(rows)
+    out = subprocess.run(["git", "-C", str(REAL_REPO), "cat-file", "--batch-check=%(objectname) %(objecttype)"],
+                         input="".join(f"{new}^{{tree}}\n" for _old, new, _tree in rows),
+                         capture_output=True, text=True, check=True).stdout.splitlines()
+    shallow = subprocess.run(["git", "-C", str(REAL_REPO), "rev-parse", "--is-shallow-repository"],
+                             capture_output=True, text=True).stdout.strip() == "true"
+    checked = 0
+    assert len(out) == len(rows)
+    for (old, new, tree), got_tree in zip(rows, out):
+        if got_tree.endswith(" missing"):
+            assert shallow, f"{new[:7]} (was {old[:7]}) is missing from a full clone"
+            continue
+        assert got_tree == f"{tree} tree", f"{new[:7]} (was {old[:7]}) does not have the recorded tree"
+        checked += 1
+    assert checked or shallow
+
+
 def _has_commit(commit: str) -> bool:
     return subprocess.run(["git", "-C", str(REAL_REPO), "cat-file", "-e", f"{commit}^{{commit}}"],
                           capture_output=True).returncode == 0
@@ -244,27 +288,29 @@ def test_real_pins_name_v1_and_match_code_history():
         assert pin["split_rule"] == splits.RULE_V1 and pin["splits_py_blob"] in V1_BLOBS, run_id
         assert pin["code_git"] == rec["inputs"]["code_git"], f"{run_id}: pin code_git is not the sealed one"
         first = TRAINER_ABSENT_AT_CODE_GIT.get(run_id)
-        absent = [c for c in (pin["code_git"], first) if c and not _has_commit(c)]
+        # sealed ids stay as recorded; code and first_now are what git calls them today
+        code, first_now = in_history(pin["code_git"]), first and in_history(first)
+        absent = [c for c, now in ((pin["code_git"], code), (first, first_now)) if c and not _has_commit(now)]
         if absent:
             missing[run_id] = absent
             continue
-        blob = subprocess.run(["git", "-C", str(REAL_REPO), "rev-parse", f"{pin['code_git']}:src/lemma/data/splits.py"],
+        blob = subprocess.run(["git", "-C", str(REAL_REPO), "rev-parse", f"{code}:src/lemma/data/splits.py"],
                               capture_output=True, text=True).stdout.strip()
         assert blob == pin["splits_py_blob"], run_id
-        man = yaml.safe_load(git_object(f"{pin['code_git']}:corpora/MANIFEST.yml"))
+        man = yaml.safe_load(git_object(f"{code}:corpora/MANIFEST.yml"))
         assert corpus.shard_order_blake3(man["corpora"]["declarations"]) == pin["declarations_shards_blake3"], run_id
         assert man["source"]["manifest_cid"] == rec["inputs"]["corpus_cids"][0], run_id
         trainer = "train_s4v2.py" if run_id.startswith("s4v2-") else STAGE_TRAINER[rec["stage"]]
-        at_code_git = _tree_has(f"{pin['code_git']}:src/lemma/{trainer}")
+        at_code_git = _tree_has(f"{code}:src/lemma/{trainer}")
         if first is None:
             assert at_code_git, f"{run_id}: {trainer} does not exist at its code_git {pin['code_git'][:7]}"
             continue
         assert not at_code_git, f"{run_id}: listed as an exception, but {trainer} exists at its code_git"
-        assert subprocess.run(["git", "-C", str(REAL_REPO), "merge-base", "--is-ancestor", pin["code_git"], first]).returncode == 0
-        diff = subprocess.run(["git", "-C", str(REAL_REPO), "diff", "--name-only", pin["code_git"], first, "--",
+        assert subprocess.run(["git", "-C", str(REAL_REPO), "merge-base", "--is-ancestor", code, first_now]).returncode == 0
+        diff = subprocess.run(["git", "-C", str(REAL_REPO), "diff", "--name-only", code, first_now, "--",
                                "src/lemma/data"], capture_output=True, text=True, check=True).stdout.strip()
         assert diff == "", f"{run_id}: src/lemma/data changed between code_git and {first}: {diff}"
-        assert "splits.assign(" in git_object(f"{first}:src/lemma/{trainer}"), run_id
+        assert "splits.assign(" in git_object(f"{first_now}:src/lemma/{trainer}"), run_id
     if missing:
         shallow = subprocess.run(["git", "-C", str(REAL_REPO), "rev-parse", "--is-shallow-repository"],
                                  capture_output=True, text=True).stdout.strip()
