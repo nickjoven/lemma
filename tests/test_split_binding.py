@@ -215,9 +215,15 @@ TRAINER_ABSENT_AT_CODE_GIT = {
 # History was rewritten on 2026-12-17 (docs/history-rewrite-2026-12.md). The
 # sealed records, the pins and the notes above keep the commit ids they were
 # written with; git holds the same commits under new ids. The map translates,
-# one line per commit: old id, new id, tree id. The rewrite changed no file
-# content, so the tree id belongs to both, and
-# test_history_rewrite_map_matches_history holds the map to that.
+# one line per commit: old id, new id, tree id.
+#
+# What this weakens. test_history_rewrite_map_matches_history checks that
+# each new id is a commit here with the listed tree. Nothing here can check
+# that an old id belongs on the line it is on: the old commits are gone, so
+# which new commit stands for a sealed id is taken from the map on trust. The
+# pin checks below are therefore checks of history as translated by the map,
+# not of the sealed ids directly. A clone made before the rewrite can verify
+# a line (the note beside the map says how).
 REWRITE_MAP = REAL_REPO / "docs" / "history-rewrite-2026-12.map"
 
 
@@ -235,8 +241,9 @@ def in_history(commit: str) -> str:
 
 def test_history_rewrite_map_matches_history():
     """Each new id in the map is a commit in this repo with the tree the map
-    records, and the map is one-to-one. A shallow clone checks the commits it
-    has."""
+    records, and the map is one-to-one. It cannot check the old-id column
+    (see the comment above). A shallow clone checks the commits it has, and
+    skips if it has none of them."""
     rows = _rewrite_rows()
     assert rows and all(len(r) == 3 and all(len(x) == 40 for x in r) for r in rows)
     assert len({r[0] for r in rows}) == len({r[1] for r in rows}) == len(rows)
@@ -253,7 +260,8 @@ def test_history_rewrite_map_matches_history():
             continue
         assert got_tree == f"{tree} tree", f"{new[:7]} (was {old[:7]}) does not have the recorded tree"
         checked += 1
-    assert checked or shallow
+    if not checked:
+        pytest.skip("none of the mapped commits is in this shallow clone (CI fetches full history)")
 
 
 def _has_commit(commit: str) -> bool:
@@ -266,7 +274,11 @@ def _tree_has(spec: str) -> bool:
 
 
 def test_real_pins_name_v1_and_match_code_history():
-    """Every pin's evidence is re-checked against history: its code_git is the
+    """Since the 2026-12-17 history rewrite, "at that commit" below means at
+    the commit docs/history-rewrite-2026-12.map gives for the sealed id; that
+    one step is trusted, not checked (see REWRITE_MAP above).
+
+    Every pin's evidence is re-checked against history: its code_git is the
     code_git its train record sealed, the splits.py blob at that commit is the
     pinned v1 blob, the shard order and corpus source at that commit are the
     pinned ones, and the stage's trainer exists at that commit (except the
